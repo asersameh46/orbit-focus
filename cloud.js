@@ -4,6 +4,7 @@
   const client = configured
     ? root.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey)
     : null;
+  let emailLinkRequest = null;
 
   async function getCaptchaToken() {
     if (!config.turnstileSiteKey || !root.turnstile) {
@@ -105,17 +106,27 @@
 
   async function sendEmailLink(email) {
     if (!client) throw new Error("Cloud services are not configured.");
-    const captchaToken = await getCaptchaToken();
-    const result = await client.auth.signInWithOtp({
-      email: email,
-      options: {
-        shouldCreateUser: true,
-        captchaToken: captchaToken,
-        emailRedirectTo: root.location.origin + root.location.pathname
-      }
-    });
-    if (result.error) throw result.error;
-    return result.data;
+    if (emailLinkRequest) return emailLinkRequest;
+
+    emailLinkRequest = (async function () {
+      const captchaToken = await getCaptchaToken();
+      const result = await client.auth.signInWithOtp({
+        email: email,
+        options: {
+          shouldCreateUser: true,
+          captchaToken: captchaToken,
+          emailRedirectTo: root.location.origin + root.location.pathname
+        }
+      });
+      if (result.error) throw result.error;
+      return result.data;
+    }());
+
+    try {
+      return await emailLinkRequest;
+    } finally {
+      emailLinkRequest = null;
+    }
   }
 
   async function signOut() {

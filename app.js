@@ -1133,7 +1133,10 @@
         setAccountNotice("");
       } catch (error) {
         console.error("Could not send a sign-in link.", error);
-        setAccountError(error.message || "Could not send your sign-in link. Please try again.");
+        const message = String(error && error.message || "");
+        setAccountError(/timeout-or-duplicate/i.test(message)
+          ? "The security check expired or was already used. Refresh the page, complete a new check, and submit once."
+          : message || "Could not send your sign-in link. Please try again.");
       } finally {
         setAccountLoading(false);
       }

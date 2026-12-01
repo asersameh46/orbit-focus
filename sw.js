@@ -1,4 +1,4 @@
-const CACHE_NAME = "orbit-focus-v4";
+const CACHE_NAME = "orbit-focus-v5";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -7,8 +7,8 @@ const APP_FILES = [
   "./theme-mode.js",
   "./sounds.js",
   "./ai-coach.js",
-  "./cloud.js?v=4",
-  "./app.js?v=4",
+  "./cloud.js?v=5",
+  "./app.js?v=5",
   "./backend-config.js",
   "./assets/orbit-logo.svg"
 ];

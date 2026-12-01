@@ -253,3 +253,62 @@ test("sends passwordless email links and keeps account statistics available", as
     { name: "get_my_stats", args: {} }
   ]));
 });
+
+test("shares one in-flight sign-in request instead of issuing duplicate CAPTCHA requests", async function () {
+  let renderCount = 0;
+  let linkRequestCount = 0;
+  let finishLinkRequest;
+  const pendingLinkRequest = new Promise(function (resolve) {
+    finishLinkRequest = resolve;
+  });
+  const client = {
+    auth: {
+      signInWithOtp: function () {
+        linkRequestCount += 1;
+        return pendingLinkRequest;
+      }
+    }
+  };
+  const context = {
+    ORBIT_CONFIG: {
+      supabaseUrl: "https://example.supabase.co",
+      supabaseAnonKey: "public-test-key",
+      turnstileSiteKey: "public-turnstile-site-key"
+    },
+    location: { origin: "https://orbit.example", pathname: "/" },
+    supabase: { createClient: function () { return client; } },
+    turnstile: {
+      render: function (_container, options) {
+        renderCount += 1;
+        queueMicrotask(function () { options.callback("single-use-token"); });
+        return "widget-id";
+      },
+      remove: function () {}
+    },
+    document: {
+      createElement: function () {
+        return {
+          setAttribute: function () {},
+          querySelector: function () { return { addEventListener: function () {} }; },
+          remove: function () {}
+        };
+      },
+      body: { appendChild: function () {} }
+    },
+    Promise: Promise,
+    queueMicrotask: queueMicrotask
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "cloud.js"), "utf8"), context);
+
+  const firstRequest = context.OrbitCloud.sendEmailLink("focus@example.com");
+  const secondRequest = context.OrbitCloud.sendEmailLink("focus@example.com");
+  await new Promise(function (resolve) { setImmediate(resolve); });
+
+  assert.equal(renderCount, 1);
+  assert.equal(linkRequestCount, 1);
+  finishLinkRequest({ data: { sent: true }, error: null });
+  assert.deepEqual(await Promise.all([firstRequest, secondRequest]), [
+    { sent: true },
+    { sent: true }
+  ]);
+});
