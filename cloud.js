@@ -140,6 +140,10 @@
     return callRpc("leave_leaderboard");
   }
 
+  async function resetLeaderboard() {
+    return callRpc("reset_leaderboard");
+  }
+
   async function getLeaderboard() {
     if (!client) throw new Error("Cloud services are not configured.");
     const result = await client.rpc("get_leaderboard");
@@ -216,6 +220,7 @@
     removeFriend: removeFriend,
     respondFriendRequest: respondFriendRequest,
     recordSession: recordSession,
+    resetLeaderboard: resetLeaderboard,
     sendEmailLink: sendEmailLink,
     signOut: signOut,
     updateProfile: updateProfile,

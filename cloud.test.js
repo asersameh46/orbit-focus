@@ -62,8 +62,10 @@ test("requires an email account instead of creating an anonymous Supabase sessio
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "cloud.js"), "utf8"), context);
 
   await assert.rejects(context.OrbitCloud.joinLeaderboard("OrbitLearner"), /Sign in with your email/);
+  await assert.rejects(context.OrbitCloud.resetLeaderboard(), /Sign in with your email/);
   session = { user: { id: "guest-1", is_anonymous: true } };
   await assert.rejects(context.OrbitCloud.joinLeaderboard("OrbitLearner"), /Sign in with your email/);
+  await assert.rejects(context.OrbitCloud.resetLeaderboard(), /Sign in with your email/);
 
   assert.equal(anonymousSignInAttempted, false);
   assert.equal(rpcCalled, false);
@@ -102,6 +104,39 @@ test("sends friend actions through authenticated Supabase RPCs", async function 
     { name: "respond_friend_request", args: { p_friend_code: "ABCDEF123456", p_accept: true } },
     { name: "remove_friend", args: { p_friend_code: "ABCDEF123456" } }
   ]));
+});
+
+test("sends leaderboard resets through the authenticated reset RPC", async function () {
+  const calls = [];
+  const client = {
+    auth: {
+      getSession: async function () {
+        return {
+          data: { session: { access_token: "test-session", user: { email: "asersahem20111@gmail.com", is_anonymous: false } } },
+          error: null
+        };
+      }
+    },
+    rpc: async function (name, args) {
+      calls.push({ name: name, args: args || {} });
+      return { data: { removed_from_leaderboard: 3 }, error: null };
+    }
+  };
+  const context = {
+    ORBIT_CONFIG: {
+      supabaseUrl: "https://example.supabase.co",
+      supabaseAnonKey: "public-test-key"
+    },
+    supabase: { createClient: function () { return client; } }
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "cloud.js"), "utf8"), context);
+
+  const result = await context.OrbitCloud.resetLeaderboard();
+
+  assert.equal(JSON.stringify(calls), JSON.stringify([
+    { name: "reset_leaderboard", args: {} }
+  ]));
+  assert.equal(result.removed_from_leaderboard, 3);
 });
 
 test("explains local Turnstile domain errors without resetting a failed widget", async function () {

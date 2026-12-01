@@ -315,10 +315,14 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 .leaderboard-icon { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border: 1px solid rgba(203,182,255,.16); border-radius: 11px; color: #e0ccff; background: rgba(177,149,255,.1); }
 .leaderboard-icon svg { width: 19px; height: 19px; }
 .leaderboard-heading > div { display: grid; gap: 4px; }
+.leaderboard-heading .leaderboard-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .leaderboard-heading h2, .leaderboard-join-panel h2 { margin: 0; font-size: 13px; }
 .leaderboard-heading p, .leaderboard-join-panel p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.65; }
 .leaderboard-refresh { min-height: 30px; margin-left: auto; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: rgba(255,255,255,.035); cursor: pointer; font-size: 8px; }
+.leaderboard-actions .leaderboard-refresh { margin-left: 0; }
 .leaderboard-refresh:disabled { opacity: .55; cursor: default; }
+.leaderboard-admin-reset { min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: rgba(255,255,255,.035); cursor: pointer; font-size: 8px; }
+.leaderboard-admin-reset:disabled { opacity: .55; cursor: default; }
 .leaderboard-list { display: grid; }
 .leaderboard-row { display: grid; grid-template-columns: 35px minmax(0, 1fr) 95px 90px; align-items: center; gap: 9px; min-height: 48px; border-top: 1px solid rgba(255,255,255,.06); }
 .leaderboard-rank { color: #baa3ef; font-family: "DM Mono", monospace; font-size: 9px; }

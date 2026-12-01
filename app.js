@@ -10,6 +10,7 @@
     { minutes: 720, title: "12 hours", subtitle: "Long haul" },
     { minutes: 1440, title: "24 hours", subtitle: "All in" }
   ];
+  const LEADERBOARD_ADMIN_EMAIL = "asersahem20111@gmail.com";
   const NAV_ITEMS = [
     { id: "overview", label: "Overview", icon: "home" },
     { id: "focus", label: "Focus room", icon: "clock" },
@@ -581,8 +582,15 @@
       h("section", { className: "leaderboard-panel" },
         h("div", { className: "leaderboard-heading" },
           h("span", { className: "leaderboard-icon" }, h(Icon, { name: "trophy" })),
-          h("div", null, h("h2", null, "Top focus members"), h("p", null, "Ranked by completed-session credits")),
-          h("button", { className: "leaderboard-refresh", type: "button", disabled: props.loading || !props.configured, onClick: props.onRefresh }, props.loading ? "Loading…" : "Refresh")),
+          h("div", null, h("h2", null, "Top focus members"), h("p", null, "Current-month focus credits; resets on the first of each month.")),
+          h("div", { className: "leaderboard-actions" },
+            props.isAdmin ? h("button", {
+              className: "leaderboard-admin-reset",
+              type: "button",
+              disabled: props.loading || !props.configured,
+              onClick: props.onResetAll
+            }, props.loading ? "Resetting…" : "Reset all") : null,
+            h("button", { className: "leaderboard-refresh", type: "button", disabled: props.loading || !props.configured, onClick: props.onRefresh }, props.loading ? "Loading…" : "Refresh"))),
         props.notice ? h("p", { className: "leaderboard-notice", role: "status" }, props.notice) : null,
         !props.configured
           ? h("div", { className: "leaderboard-empty" }, "Connect a Supabase project to load the shared leaderboard.")
@@ -1031,6 +1039,25 @@
       }
     }
 
+    async function resetLeaderboard() {
+      if (!window.confirm("Remove everyone from the public leaderboard and reset scores for everyone? Accounts and session history will be kept.")) return;
+      setLeaderboardLoading(true);
+      setLeaderboardError("");
+      setLeaderboardNotice("");
+      try {
+        const result = await window.OrbitCloud.resetLeaderboard();
+        await refreshLeaderboard();
+        const removedCount = Number(result && result.removed_from_leaderboard || 0);
+        setLeaderboardNotice("Leaderboard reset. " + removedCount + " public member" +
+          (removedCount === 1 ? " was" : "s were") + " removed; scores now start at zero.");
+      } catch (error) {
+        console.error("Could not reset the leaderboard.", error);
+        setLeaderboardError(error.message || "Could not reset the leaderboard. Try again.");
+      } finally {
+        setLeaderboardLoading(false);
+      }
+    }
+
     async function addFriend() {
       setLeaderboardLoading(true);
       setFriendError("");
@@ -1295,6 +1322,8 @@
     } else if (page === "leaderboard") {
       pageContent = h(LeaderboardPage, {
         configured: window.OrbitCloud.configured,
+        isAdmin: Boolean(authUser && !authUser.is_anonymous &&
+          String(authUser.email || "").toLowerCase() === LEADERBOARD_ADMIN_EMAIL),
         entries: leaderboardEntries,
         error: leaderboardError,
         loading: leaderboardLoading,
@@ -1309,6 +1338,7 @@
         setName: setLeaderboardName,
         onJoin: joinLeaderboard,
         onLeave: leaveLeaderboard,
+        onResetAll: resetLeaderboard,
         onRefresh: refreshLeaderboard,
         onAddFriend: addFriend,
         onRespondFriend: respondFriendRequest,
